@@ -4,12 +4,15 @@ import { RobuxIcon } from "../components/Icons";
 import { PurchaseModal, type PurchaseItem } from "../components/PurchaseModal";
 import { SendRobuxModal } from "../components/SendRobuxModal";
 
-const ROBUX_PACKAGES = [
+const BONUS_PACKAGES = [
   { amount: 24000, original: 22500, pricePhp: 13600 },
   { amount: 11000, original: 10000, pricePhp: 6800 },
   { amount: 5250, original: 4500, pricePhp: 3400 },
   { amount: 3625, original: 3150, pricePhp: 1990 },
   { amount: 2000, original: 1700, pricePhp: 1360 },
+];
+
+const ROBUX_PACKAGES = [
   { amount: 1500, original: 1200, pricePhp: 799 },
   { amount: 1000, original: 800, pricePhp: 680 },
   { amount: 500, original: 400, pricePhp: 350 },
@@ -203,52 +206,108 @@ export function RobuxPage() {
 
       <div className="relative z-10 max-w-2xl mx-auto px-4 md:px-6 pt-4 md:pt-8 pb-16">
         <div className="mb-8">
+          <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-3">
+            {t.bonusSection}
+          </h2>
+          <div className="rounded-2xl border border-gray-200 dark:border-[#2a2b32] bg-white dark:bg-[#17181e] p-3 sm:p-4">
+            <img
+              src="/rivals-banner.png"
+              alt={`RIVALS ${t.bonusItemRPG}`}
+              className="w-full h-auto rounded-lg object-cover mb-3 sm:mb-4"
+            />
+            <div className="flex flex-col gap-3">
+              {BONUS_PACKAGES.map((pkg) => (
+                <div
+                  key={pkg.amount}
+                  className="flex items-center justify-between gap-2 sm:gap-3 rounded-xl border border-gray-200 dark:border-[#2a2b32] bg-gray-50 dark:bg-[#191a21] px-3 sm:px-4 py-3 sm:py-3.5"
+                >
+                  <div className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
+                    <RobuxIcon
+                      size={18}
+                      className="text-gray-900 dark:text-white shrink-0"
+                    />
+                    <span className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                      {pkg.amount.toLocaleString()}
+                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <RobuxIcon
+                        size={11}
+                        className="text-gray-400 shrink-0"
+                      />
+                      <span className="text-sm sm:text-base text-gray-400 line-through">
+                        {pkg.original.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPurchaseItem({
+                        name: `${pkg.amount.toLocaleString()} Robux`,
+                        price: formatPrice(pkg.pricePhp),
+                        robux: pkg.amount,
+                      })
+                    }
+                    className="shrink-0 rounded-xl bg-gray-200 hover:bg-gray-300 dark:bg-[#2c2e38] dark:hover:bg-[#353743] px-4 sm:px-6 py-2.5 sm:py-3 text-sm font-bold text-gray-900 dark:text-white transition-colors min-w-[92px] sm:min-w-[125px] text-center"
+                  >
+                    {formatPrice(pkg.pricePhp)}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="mb-8">
           <h2 className="text-base font-bold text-gray-900 dark:text-white mb-1">
             {t.robuxPackages}
           </h2>
           <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
             {t.robuxPackagesSubtitle}
           </p>
-          <div className="rounded-xl border border-gray-200 dark:border-[#2a2a2a] overflow-hidden bg-white dark:bg-[#121215]">
-            {ROBUX_PACKAGES.map((pkg) => (
-              <div
-                key={pkg.amount}
-                className="flex items-center justify-between px-4 py-3 gap-3 bg-white dark:bg-[#121215] hover:bg-gray-50 dark:hover:bg-[#121215] transition-colors"
-              >
-                <div className="flex items-center gap-2">
-                  <RobuxIcon
-                    size={16}
-                    className="text-gray-900 dark:text-white shrink-0"
-                  />
-                  <span className="text-xl font-bold text-gray-900 dark:text-white">
-                    {pkg.amount.toLocaleString()}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <RobuxIcon
-                      size={11}
-                      className="text-gray-400 shrink-0"
-                    />
-                    <span className="text-base text-gray-400 line-through">
-                      {pkg.original.toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPurchaseItem({
-                      name: `${pkg.amount.toLocaleString()} Robux`,
-                      price: formatPrice(pkg.pricePhp),
-                      robux: pkg.amount,
-                    })
-                  }
-                  className="shrink-0 bg-gray-200 hover:bg-gray-300 dark:bg-[#292A31] dark:hover:bg-[#292A31] text-gray-800 dark:text-gray-200 text-sm font-semibold px-4 py-1.5 rounded-lg transition-colors min-w-[90px] text-center"
+          <div className="rounded-2xl border border-gray-200 dark:border-[#2a2b32] bg-white dark:bg-[#17181e] p-3 sm:p-4">
+            <div className="flex flex-col gap-3">
+              {ROBUX_PACKAGES.map((pkg) => (
+                <div
+                  key={pkg.amount}
+                  className="flex items-center justify-between gap-2 sm:gap-3 rounded-xl border border-gray-200 dark:border-[#2a2b32] bg-gray-50 dark:bg-[#191a21] px-3 sm:px-4 py-3 sm:py-3.5"
                 >
-                  {formatPrice(pkg.pricePhp)}
-                </button>
-              </div>
-            ))}
+                  <div className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
+                    <RobuxIcon
+                      size={18}
+                      className="text-gray-900 dark:text-white shrink-0"
+                    />
+                    <span className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                      {pkg.amount.toLocaleString()}
+                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <RobuxIcon
+                        size={11}
+                        className="text-gray-400 shrink-0"
+                      />
+                      <span className="text-sm sm:text-base text-gray-400 line-through">
+                        {pkg.original.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPurchaseItem({
+                        name: `${pkg.amount.toLocaleString()} Robux`,
+                        price: formatPrice(pkg.pricePhp),
+                        robux: pkg.amount,
+                      })
+                    }
+                    className="shrink-0 rounded-xl bg-gray-200 hover:bg-gray-300 dark:bg-[#2c2e38] dark:hover:bg-[#353743] px-4 sm:px-6 py-2.5 sm:py-3 text-sm font-bold text-gray-900 dark:text-white transition-colors min-w-[92px] sm:min-w-[125px] text-center"
+                  >
+                    {formatPrice(pkg.pricePhp)}
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
