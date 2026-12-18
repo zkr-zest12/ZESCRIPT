@@ -1,4 +1,11 @@
-import React, { createContext, useContext, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { getTranslations, LANGUAGE_OPTIONS, type TranslationStrings } from "../i18n";
 
 export interface RobloxUser {
@@ -13,6 +20,17 @@ export interface RobloxUser {
 interface AppContextValue {
   appearance: "dark" | "light";
   setAppearance: (val: "dark" | "light") => void;
+  accessToken: string | null;
+  setAccessToken: (val: string | null) => void;
+  accessKeyExpiresAt: number | null;
+  setAccessKeyExpiresAt: (val: number | null) => void;
+  accessKeyLabel: string | null;
+  setAccessKeyLabel: (val: string | null) => void;
+  accessKeyError: string | null;
+  setAccessKeyError: (val: string | null) => void;
+  logoutKey: (reason?: string) => void;
+  adminToken: string | null;
+  setAdminToken: (val: string | null) => void;
   username: string;
   setUsername: (val: string) => void;
   avatarUrl: string | null;
@@ -50,7 +68,18 @@ function createPriceFormatter(symbol: string, rate: number) {
 const AppContext = createContext<AppContextValue>({
   appearance: "dark",
   setAppearance: () => {},
-  username: "akri0670",
+  accessToken: null,
+  setAccessToken: () => {},
+  accessKeyExpiresAt: null,
+  setAccessKeyExpiresAt: () => {},
+  accessKeyLabel: null,
+  setAccessKeyLabel: () => {},
+  accessKeyError: null,
+  setAccessKeyError: () => {},
+  logoutKey: () => {},
+  adminToken: null,
+  setAdminToken: () => {},
+  username: "",
   setUsername: () => {},
   avatarUrl: null,
   setAvatarUrl: () => {},
@@ -69,12 +98,89 @@ const AppContext = createContext<AppContextValue>({
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [appearance, setAppearance] = useState<"dark" | "light">("dark");
-  const [username, setUsername] = useState("akri0670");
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [accessKeyExpiresAt, setAccessKeyExpiresAt] = useState<number | null>(
+    null
+  );
+  const [accessKeyLabel, setAccessKeyLabel] = useState<string | null>(null);
+  const [accessKeyError, setAccessKeyError] = useState<string | null>(null);
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [username, setUsername] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [robuxBalance, setRobuxBalance] = useState("10000");
   const [isPremium, setIsPremium] = useState(false);
   const [userId, setUserId] = useState<number | null>(null);
   const [language, setLanguage] = useState("en-US");
+
+  const logoutKey = useCallback((reason?: string) => {
+    setAccessToken(null);
+    setAccessKeyExpiresAt(null);
+    setAccessKeyLabel(null);
+    setUsername("");
+    setAvatarUrl(null);
+    setIsPremium(false);
+    setUserId(null);
+    setAccessKeyError(reason ?? null);
+  }, []);
+
+  useEffect(() => {
+    if (!accessToken || accessKeyExpiresAt === null) return;
+
+    const remaining = accessKeyExpiresAt - Date.now();
+    if (remaining <= 0) {
+      logoutKey("Your access key has expired. Please enter a new key.");
+      return;
+    }
+
+    const timeoutMs = Math.min(remaining, 2_147_483_647);
+    const timer = window.setTimeout(() => {
+      if (Date.now() >= accessKeyExpiresAt) {
+        logoutKey("Your access key has expired. Please enter a new key.");
+      }
+    }, timeoutMs);
+
+    return () => window.clearTimeout(timer);
+  }, [accessToken, accessKeyExpiresAt, logoutKey]);
+
+  useEffect(() => {
+    if (!accessToken) return;
+
+    let cancelled = false;
+    const verifyActiveSession = async () => {
+      try {
+        const res = await fetch("/api/auth/check-access", {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        });
+        if (cancelled) return;
+        if (res.status === 401 || res.status === 403) {
+          const data = await res.json().catch(() => ({}));
+          logoutKey(
+            data.error || "Your access key has expired or was revoked."
+          );
+        }
+      } catch {
+        // Ignore transient offline/network errors
+      }
+    };
+
+    const interval = window.setInterval(verifyActiveSession, 15_000);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        verifyActiveSession();
+      }
+    };
+    window.addEventListener("focus", verifyActiveSession);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", verifyActiveSession);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [accessToken, logoutKey]);
 
   const { currencySymbol, formatPrice, t } = useMemo(() => {
     const option =
@@ -91,6 +197,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       value={{
         appearance,
         setAppearance,
+        accessToken,
+        setAccessToken,
+        accessKeyExpiresAt,
+        setAccessKeyExpiresAt,
+        accessKeyLabel,
+        setAccessKeyLabel,
+        accessKeyError,
+        setAccessKeyError,
+        logoutKey,
+        adminToken,
+        setAdminToken,
         username,
         setUsername,
         avatarUrl,

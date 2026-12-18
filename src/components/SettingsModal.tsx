@@ -1,12 +1,31 @@
-import { useState } from "react";
-import { Globe, Moon, Sun, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Clock, Globe, KeyRound, LogOut, Moon, Sun, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { LANGUAGE_OPTIONS } from "../i18n";
+
+function formatRemainingTime(expiresAt: number | null, now: number): string {
+  if (expiresAt === null) return "Lifetime";
+  const diff = Math.max(0, expiresAt - now);
+  const totalSeconds = Math.floor(diff / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  if (days > 0) return `${days}d ${hours}h ${pad(minutes)}m ${pad(seconds)}s`;
+  if (hours > 0) return `${hours}h ${pad(minutes)}m ${pad(seconds)}s`;
+  if (minutes > 0) return `${minutes}m ${pad(seconds)}s`;
+  return `${seconds}s`;
+}
 
 export function SettingsModal({ onClose }: { onClose: () => void }) {
   const {
     appearance,
     setAppearance,
+    accessKeyExpiresAt,
+    accessKeyLabel,
+    logoutKey,
     username,
     setUsername,
     setAvatarUrl,
@@ -23,6 +42,16 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [balanceInput, setBalanceInput] = useState(robuxBalance);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (accessKeyExpiresAt === null) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [accessKeyExpiresAt]);
 
   const handleSave = async () => {
     const trimmed = usernameInput.trim();
@@ -96,7 +125,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               className={inputClass}
               value={usernameInput}
               onChange={(e) => setUsernameInput(e.target.value)}
-              placeholder="Your Roblox username"
+              placeholder="e.g. ZKR_ZEST"
             />
           </div>
 
@@ -175,6 +204,25 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             </p>
           </div>
 
+          <div className="flex flex-col gap-2 pt-1 border-t border-gray-100">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1.5">
+              <KeyRound size={12} /> Access Key Time Remaining
+            </label>
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-gray-100 border border-gray-200 px-3 py-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <Clock size={14} className="text-blue-600 shrink-0" />
+                <span className="text-sm font-bold text-gray-900 font-mono">
+                  {formatRemainingTime(accessKeyExpiresAt, now)}
+                </span>
+              </div>
+              {accessKeyLabel && (
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 shrink-0">
+                  {accessKeyLabel}
+                </span>
+              )}
+            </div>
+          </div>
+
           {error && <p className="text-xs text-red-500 text-center -mt-1">{error}</p>}
 
           <button
@@ -188,6 +236,33 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             )}
             {loading ? t.settingsLookingUp : t.settingsSave}
           </button>
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setUsername("");
+                setAvatarUrl(null);
+                setIsPremium(false);
+                setUserId(null);
+                onClose();
+              }}
+              className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs transition-colors"
+            >
+              Switch Account
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                logoutKey();
+                onClose();
+              }}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 font-semibold py-2.5 rounded-xl text-xs transition-colors"
+            >
+              <LogOut size={13} />
+              Log Out Key
+            </button>
+          </div>
         </div>
       </div>
     </div>
