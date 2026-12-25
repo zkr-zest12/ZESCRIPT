@@ -4,10 +4,25 @@ import { useApp } from "../context/AppContext";
 import { RobuxIcon } from "./Icons";
 import { SettingsModal } from "./SettingsModal";
 
-export function Header() {
+export type AppTab = "marketplace" | "robux";
+
+export function Header({
+  activeTab,
+  onTabChange,
+}: {
+  activeTab: AppTab;
+  onTabChange: (tab: AppTab) => void;
+}) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { username, avatarUrl, t } = useApp();
   const initial = (username[0] ?? "?").toUpperCase();
+
+  const navItems: Array<{ label: string; tab?: AppTab }> = [
+    { label: t.navCharts },
+    { label: t.navMarketplace, tab: "marketplace" },
+    { label: t.navCreate },
+    { label: t.navRobux, tab: "robux" },
+  ];
 
   return (
     <>
@@ -63,6 +78,7 @@ export function Header() {
 
           <button
             type="button"
+            onClick={() => onTabChange("robux")}
             className="w-8 h-8 flex items-center justify-center text-gray-700 dark:text-white hover:text-gray-900 dark:hover:text-gray-200 transition-colors shrink-0"
             aria-label="Robux"
           >
@@ -80,16 +96,26 @@ export function Header() {
         </div>
 
         <div className="flex items-center h-9 bg-white dark:bg-[#191a1f] border-t border-gray-100 dark:border-[#303133]">
-          {[t.navCharts, t.navMarketplace, t.navCreate, t.navRobux].map((label) => (
-            <a
-              key={label}
-              href="#"
-              onClick={(e) => e.preventDefault()}
-              className="flex-1 flex items-center justify-center py-1.5 text-base font-semibold text-gray-700 dark:text-white hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
-            >
-              {label}
-            </a>
-          ))}
+          {navItems.map(({ label, tab }) => {
+            const isActive = tab === activeTab;
+            return (
+              <a
+                key={label}
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (tab) onTabChange(tab);
+                }}
+                className={`flex-1 flex items-center justify-center py-1.5 text-base font-semibold transition-colors cursor-pointer ${
+                  isActive
+                    ? "text-gray-900 dark:text-white"
+                    : "text-gray-700 dark:text-white/85 hover:text-gray-900 dark:hover:text-white"
+                }`}
+              >
+                {label}
+              </a>
+            );
+          })}
         </div>
       </header>
     </>

@@ -35,11 +35,28 @@ function generateClientCode(): string {
   return `KEY-${suffix}`;
 }
 
+function formatRemaining(expiresAt: number | null, now: number): string {
+  if (expiresAt === null) return "Never expires";
+  const diff = Math.max(0, expiresAt - now);
+  const totalSeconds = Math.floor(diff / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  if (days > 0) return `${days}d ${hours}h ${pad(minutes)}m ${pad(seconds)}s left`;
+  if (hours > 0) return `${hours}h ${pad(minutes)}m ${pad(seconds)}s left`;
+  if (minutes > 0) return `${minutes}m ${pad(seconds)}s left`;
+  return `${seconds}s left`;
+}
+
 export function AdminPanel() {
   const { adminToken, setAdminToken } = useApp();
 
   const [keys, setKeys] = useState<KeyItem[]>([]);
   const [loadingKeys, setLoadingKeys] = useState(true);
+  const [now, setNow] = useState(() => Date.now());
 
   const [codeInput, setCodeInput] = useState(() => generateClientCode());
   const [durationUnit, setDurationUnit] = useState<DurationUnit>("days");
@@ -49,33 +66,64 @@ export function AdminPanel() {
   const [error, setError] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  const fetchKeys = useCallback(async () => {
-    if (!adminToken) return;
-    setLoadingKeys(true);
-    try {
-      const res = await fetch("/api/admin/keys", {
-        headers: {
-          Authorization: `Bearer ${adminToken}`,
-        },
-      });
-      if (res.status === 401) {
-        setAdminToken(null);
-        return;
+  const fetchKeys = useCallback(
+    async (silent = false) => {
+      if (!adminToken) return;
+      if (!silent) setLoadingKeys(true);
+      try {
+        const res = await fetch("/api/admin/keys", {
+          headers: {
+            Authorization: `Bearer ${adminToken}`,
+          },
+        });
+        if (res.status === 401) {
+          setAdminToken(null);
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          const currentNow = Date.now();
+          const activeKeys = (data.keys ?? []).filter(
+            (item: KeyItem) =>
+              item.expiresAt === null || item.expiresAt > currentNow
+          );
+          setKeys(activeKeys);
+          setNow(currentNow);
+        }
+      } catch {
+        // Keep existing list on transient error
+      } finally {
+        if (!silent) setLoadingKeys(false);
       }
-      if (res.ok) {
-        const data = await res.json();
-        setKeys(data.keys ?? []);
-      }
-    } catch {
-      // Keep existing list on transient error
-    } finally {
-      setLoadingKeys(false);
-    }
-  }, [adminToken, setAdminToken]);
+    },
+    [adminToken, setAdminToken]
+  );
 
   useEffect(() => {
     fetchKeys();
   }, [fetchKeys]);
+
+  const hasTimedKeys = keys.some((item) => item.expiresAt !== null);
+
+  useEffect(() => {
+    if (!hasTimedKeys) return;
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [hasTimedKeys]);
+
+  const hasExpiredKey = keys.some(
+    (item) => item.expiresAt !== null && item.expiresAt <= now
+  );
+
+  useEffect(() => {
+    if (!hasExpiredKey) return;
+    setKeys((prev) =>
+      prev.filter((item) => item.expiresAt === null || item.expiresAt > now)
+    );
+    void fetchKeys(true);
+  }, [hasExpiredKey, now, fetchKeys]);
 
   const handleCreateKey = async (e: FormEvent) => {
     e.preventDefault();
@@ -111,7 +159,7 @@ export function AdminPanel() {
       }
 
       setCodeInput(generateClientCode());
-      await fetchKeys();
+      await fetchKeys(true);
     } catch {
       setError("Could not reach server");
     } finally {
@@ -302,7 +350,7 @@ export function AdminPanel() {
             <h2 className="text-base font-bold">Created Keys ({keys.length})</h2>
             <button
               type="button"
-              onClick={fetchKeys}
+              onClick={() => fetchKeys()}
               className="text-xs font-semibold text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw size={12} />
@@ -335,18 +383,18 @@ export function AdminPanel() {
                       </span>
                       <span
                         className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-                          item.expired
-                            ? "bg-red-500/15 text-red-500"
+                          item.expiresAt === null
+                            ? "bg-blue-500/15 text-blue-500"
                             : "bg-emerald-500/15 text-emerald-500"
                         }`}
                       >
-                        {item.expired ? "Expired" : "Active"}
+                        {item.expiresAt === null ? "Lifetime" : "Active"}
                       </span>
                     </div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                       {item.expiresAt === null
                         ? "Never expires"
-                        : `Expires: ${formatExpiry(item)}`}
+                        : `${formatRemaining(item.expiresAt, now)} · ${formatExpiry(item)}`}
                     </p>
                   </div>
 

@@ -104,7 +104,7 @@ function SendRobuxUserFlow({
 }) {
   const { robuxBalance, setRobuxBalance, t } = useApp();
   const formattedBalance = Number(robuxBalance).toLocaleString();
-  const [amountInput, setAmountInput] = useState("200");
+  const [amountInput, setAmountInput] = useState("0");
   const [confirmStep, setConfirmStep] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -198,17 +198,17 @@ function SendRobuxUserFlow({
   if (sending) {
     return (
       <div
-        className="relative bg-white dark:bg-[#1e1f22] rounded-2xl shadow-2xl border border-gray-200 dark:border-[#2a2a2a] w-[360px] overflow-hidden"
+        className="relative flex flex-col bg-white dark:bg-[#1e1f22] rounded-2xl shadow-2xl border border-gray-200 dark:border-[#2a2a2a] w-[360px] max-w-[calc(100vw-2rem)] min-h-[380px] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 pt-5 pb-4">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <RobuxHeaderMark />
-            <span className="text-gray-900 dark:text-white font-bold text-base">
+            <span className="text-gray-900 dark:text-white font-bold text-base truncate">
               {t.sendRobux}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <div className="flex items-center gap-1">
               <RobuxIcon size={13} className="text-gray-700 dark:text-gray-300" />
               <span className="text-gray-700 dark:text-gray-300 text-sm font-semibold">
@@ -218,7 +218,7 @@ function SendRobuxUserFlow({
             <button
               type="button"
               onClick={onClose}
-              className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors ml-1"
+              className="text-gray-400 dark:text-gray-400 hover:text-gray-600 dark:hover:text-white transition-colors ml-1"
               aria-label="Close"
             >
               <X size={16} />
@@ -226,26 +226,12 @@ function SendRobuxUserFlow({
           </div>
         </div>
 
-        <div className="flex flex-col items-center py-10 px-5 gap-3">
-          {user.avatarUrl ? (
-            <img
-              src={user.avatarUrl}
-              alt={user.displayName}
-              referrerPolicy="no-referrer"
-              className="w-20 h-20 rounded-full object-cover bg-gray-100"
-            />
-          ) : (
-            <div className="w-20 h-20 rounded-full bg-gray-200 dark:bg-[#2a2a2a] flex items-center justify-center text-gray-500 dark:text-gray-400 font-bold text-2xl">
-              {user.displayName[0]?.toUpperCase()}
-            </div>
-          )}
-          <div className="flex items-center gap-2 mt-2">
-            <Loader2 size={16} className="text-gray-500 animate-spin" />
-            <span className="text-base font-semibold text-gray-900 dark:text-white">
-              {t.sendingRobux}
-            </span>
-          </div>
-          <span className="text-sm text-gray-400">
+        <div className="flex-1 flex flex-col items-center justify-center px-5 pb-12">
+          <div className="w-11 h-11 rounded-full border-[3px] border-gray-200 dark:border-white/90 border-b-[#1467ff] dark:border-b-[#1467ff] animate-spin mb-5" />
+          <span className="text-lg font-bold text-gray-900 dark:text-white text-center">
+            Sending {amount.toLocaleString()} Robux
+          </span>
+          <span className="text-sm text-gray-500 dark:text-gray-400 mt-1.5 text-center">
             {t.to} @{user.username}
           </span>
         </div>
@@ -387,8 +373,6 @@ function SendRobuxUserFlow({
             className="text-4xl font-bold text-gray-900 dark:text-white text-center outline-none border-b-2 border-transparent focus:border-blue-400 w-36 bg-transparent transition-colors"
           />
         </div>
-
-        <p className="text-xs text-gray-400 -mt-2">{t.tapToEnter}</p>
 
         <div className="flex gap-2">
           {PRESET_AMOUNTS.map((preset) => (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useApp, type RobloxUser } from "../context/AppContext";
 import { RobuxIcon } from "../components/Icons";
 import { PurchaseModal, type PurchaseItem } from "../components/PurchaseModal";
@@ -55,22 +55,18 @@ function FaqAccordionItem({ q, a }: { q: string; a: string }) {
   );
 }
 
-export function RobuxPage() {
+export function RobuxPage({
+  friends,
+  friendsLoading,
+}: {
+  friends: RobloxUser[];
+  friendsLoading: boolean;
+}) {
   const { robuxBalance, setRobuxBalance, formatPrice, t } = useApp();
   const formattedBalance = Number(robuxBalance).toLocaleString();
 
   const [sendOpen, setSendOpen] = useState(false);
   const [purchaseItem, setPurchaseItem] = useState<PurchaseItem | null>(null);
-  const [friends, setFriends] = useState<RobloxUser[]>([]);
-  const [friendsLoading, setFriendsLoading] = useState(true);
-
-  useEffect(() => {
-    fetch("/api/roblox/users/featured")
-      .then((res) => res.json())
-      .then((data) => setFriends(data.users ?? []))
-      .catch(() => setFriends([]))
-      .finally(() => setFriendsLoading(false));
-  }, []);
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#121215] relative overflow-hidden transition-colors duration-200">
